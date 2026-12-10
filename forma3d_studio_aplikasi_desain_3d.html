@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forma3D Studio — Aplikasi Desain 3D</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0f1117;
+      color: #e2e8f0;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      user-select: none;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #161922; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.6;
+    }
+    #viewport-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #viewport-canvas:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col bg-[#0f1117] text-slate-200">
+
+  <!-- Top Toolbar -->
+  <header class="h-12 bg-[#161922] border-b border-slate-800 px-3 flex items-center justify-between gap-2 shrink-0 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-sm shrink-0">
+        <i data-lucide="box" class="w-4 h-4 text-white"></i>
+      </div>
+      <span class="font-semibold text-sm tracking-tight text-white truncate">Forma3D Studio</span>
+      <span class="hidden sm:inline-block text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">v1.0</span>
+    </div>
+
+    <!-- Center Quick Add Primitives -->
+    <div class="hidden md:flex items-center gap-1 bg-[#0f1117] p-1 rounded-lg border border-slate-800">
+      <button data-add="box" class="add-prim-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-sky-400 transition" title="Tambah Kubus">
+        <i data-lucide="box" class="w-3.5 h-3.5"></i><span>Kubus</span>
+      </button>
+      <button data-add="sphere" class="add-prim-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-sky-400 transition" title="Tambah Bola">
+        <i data-lucide="circle" class="w-3.5 h-3.5"></i><span>Bola</span>
+      </button>
+      <button data-add="cylinder" class="add-prim-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-sky-400 transition" title="Tambah Silinder">
+        <i data-lucide="cylinder" class="w-3.5 h-3.5"></i><span>Silinder</span>
+      </button>
+      <button data-add="cone" class="add-prim-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-sky-400 transition" title="Tambah Kerucut">
+        <i data-lucide="triangle" class="w-3.5 h-3.5"></i><span>Kerucut</span>
+      </button>
+      <button data-add="torus" class="add-prim-btn flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-sky-400 transition" title="Tambah Torus">
+        <i data-lucide="disc" class="w-3.5 h-3.5"></i><span>Torus</span>
+      </button>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-toggle-outliner" class="lg:hidden p-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center gap-1" title="Panel Objek">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-toggle-inspector" class="lg:hidden p-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center gap-1" title="Panel Properti">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-screenshot" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition" title="Simpan Gambar PNG">
+        <i data-lucide="camera" class="w-3.5 h-3.5"></i><span class="hidden xl:inline">Render PNG</span>
+      </button>
+      <button id="btn-export-obj" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition shadow-sm" title="Ekspor Model ke .OBJ">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Ekspor .OBJ</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex min-h-0 relative">
+
+    <!-- Left Sidebar: Scene Outliner & Add Menu -->
+    <aside id="panel-outliner" class="hidden lg:flex flex-col w-64 bg-[#161922] border-r border-slate-800 shrink-0 z-10 absolute lg:static inset-y-0 left-0 shadow-xl lg:shadow-none">
+      <!-- Mobile Quick Add -->
+      <div class="md:hidden p-3 border-b border-slate-800">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Tambah Objek 3D</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-add="box" class="add-prim-btn px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Kubus</button>
+          <button data-add="sphere" class="add-prim-btn px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Bola</button>
+          <button data-add="cylinder" class="add-prim-btn px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Silinder</button>
+          <button data-add="cone" class="add-prim-btn px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Kerucut</button>
+          <button data-add="torus" class="add-prim-btn px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Torus</button>
+          <button data-add="plane" class="add-prim-btn px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Bidang</button>
+        </div>
+      </div>
+
+      <div class="px-3 py-2.5 border-b border-slate-800 flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <i data-lucide="layers" class="w-3.5 h-3.5 text-sky-400"></i> Hierarki Scene
+        </span>
+        <span id="object-count" class="text-[11px] font-mono-num text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded">0</span>
+      </div>
+
+      <div id="outliner-list" class="flex-1 overflow-y-auto p-2 space-y-1">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Scene Project Controls -->
+      <div class="p-3 border-t border-slate-800 space-y-2 bg-[#13161f]">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Proyek & Lingkungan</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-save-json" class="flex items-center justify-center gap-1 px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan JSON
+          </button>
+          <label class="flex items-center justify-center gap-1 px-2 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition cursor-pointer">
+            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Buka JSON
+            <input id="input-load-json" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <span class="text-xs text-slate-400">Tema Latar</span>
+          <select id="select-bg-theme" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-sky-500">
+            <option value="#0f1117">Studio Gelap</option>
+            <option value="#0c192c">Blueprint Biru</option>
+            <option value="#1e293b">Abu Slate</option>
+            <option value="#e2e8f0">Studio Terang</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center 3D Viewport -->
+    <main class="flex-1 relative min-w-0 min-h-0 bg-[#0f1117]">
+      <canvas id="viewport-canvas"></canvas>
+
+      <!-- Floating Viewport Top-Left Controls: Camera & View -->
+      <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+        <div class="flex items-center bg-[#161922]/90 backdrop-blur border border-slate-800 rounded-lg p-1 shadow-lg">
+          <button data-cam="persp" class="cam-preset-btn px-2 py-1 rounded text-[11px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">3D</button>
+          <button data-cam="top" class="cam-preset-btn px-2 py-1 rounded text-[11px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">Atas</button>
+          <button data-cam="front" class="cam-preset-btn px-2 py-1 rounded text-[11px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">Depan</button>
+          <button data-cam="side" class="cam-preset-btn px-2 py-1 rounded text-[11px] font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition">Samping</button>
+        </div>
+        <button id="btn-toggle-grid" class="px-2.5 py-1.5 rounded-lg bg-[#161922]/90 backdrop-blur border border-slate-800 text-[11px] font-medium text-sky-400 hover:bg-slate-800 transition shadow-lg flex items-center gap-1">
+          <i data-lucide="grid" class="w-3.5 h-3.5"></i><span>Grid</span>
+        </button>
+        <button id="btn-toggle-wireframe-all" class="px-2.5 py-1.5 rounded-lg bg-[#161922]/90 backdrop-blur border border-slate-800 text-[11px] font-medium text-slate-300 hover:bg-slate-800 transition shadow-lg flex items-center gap-1">
+          <i data-lucide="hexagon" class="w-3.5 h-3.5"></i><span>Wireframe</span>
+        </button>
+      </div>
+
+      <!-- Floating Bottom-Left Controls Help -->
+      <div class="hidden sm:flex absolute bottom-3 left-3 items-center gap-3 px-3 py-1.5 rounded-lg bg-[#161922]/85 backdrop-blur border border-slate-800 text-[11px] text-slate-400 pointer-events-none">
+        <span><strong class="text-slate-200">Klik</strong> Pilih</span>
+        <span><strong class="text-slate-200">Drag Kiri</strong> Putar</span>
+        <span><strong class="text-slate-200">Drag Kanan / Shift</strong> Geser</span>
+        <span><strong class="text-slate-200">Scroll</strong> Zoom</span>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute bottom-4 right-4 bg-slate-900/95 border border-sky-500/40 text-slate-100 text-xs px-3.5 py-2 rounded-lg shadow-xl flex items-center gap-2 z-30">
+        <i data-lucide="info" class="w-4 h-4 text-sky-400"></i>
+        <span id="toast-msg">Notifikasi</span>
+      </div>
+    </main>
+
+    <!-- Right Sidebar: Inspector -->
+    <aside id="panel-inspector" class="hidden lg:flex flex-col w-72 bg-[#161922] border-l border-slate-800 shrink-0 z-10 absolute lg:static inset-y-0 right-0 shadow-xl lg:shadow-none">
+      <div class="px-3 py-2.5 border-b border-slate-800 flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i> Inspektor Properti
+        </span>
+      </div>
+
+      <!-- Empty State when no object selected -->
+      <div id="inspector-empty" class="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-500">
+        <i data-lucide="mouse-pointer-click" class="w-8 h-8 mb-2 opacity-50"></i>
+        <p class="text-xs leading-relaxed">Klik objek di viewport 3D atau pilih dari Hierarki Scene untuk mengubah posisi, skala, rotasi, dan material.</p>
+      </div>
+
+      <!-- Inspector Form -->
+      <div id="inspector-content" class="hidden flex-1 overflow-y-auto p-3 space-y-4">
+        <!-- Object Name & Actions -->
+        <div class="space-y-2">
+          <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Nama Objek</label>
+          <div class="flex items-center gap-1.5">
+            <input id="insp-name" type="text" class="flex-1 bg-[#0f1117] border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500" />
+            <button id="btn-duplicate" class="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition" title="Duplikat Objek">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-delete" class="p-1.5 rounded bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-800/50 transition" title="Hapus Objek">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Transform: Position -->
+        <div class="space-y-1.5 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Posisi (X, Y, Z)</span>
+            <button id="btn-reset-pos" class="text-[10px] text-sky-400 hover:underline">Reset</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <div>
+              <span class="block text-[10px] text-rose-400 font-semibold mb-0.5">X</span>
+              <input id="pos-x" type="number" step="0.1" class="w-full bg-[#0f1117] border border-slate-700 rounded px-2 py-1 text-xs font-mono-num text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <span class="block text-[10px] text-emerald-400 font-semibold mb-0.5">Y</span>
+              <input id="pos-y" type="number" step="0.1" class="w-full bg-[#0f1117] border border-slate-700 rounded px-2 py-1 text-xs font-mono-num text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <span class="block text-[10px] text-sky-400 font-semibold mb-0.5">Z</span>
+              <input id="pos-z" type="number" step="0.1" class="w-full bg-[#0f1117] border border-slate-700 rounded px-2 py-1 text-xs font-mono-num text-white focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Transform: Rotation (Degrees) -->
+        <div class="space-y-1.5 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Rotasi (Derajat)</span>
+            <button id="btn-reset-rot" class="text-[10px] text-sky-400 hover:underline">Reset</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <div>
+              <span class="block text-[10px] text-rose-400 font-semibold mb-0.5">X°</span>
+              <input id="rot-x" type="number" step="5" class="w-full bg-[#0f1117] border border-slate-700 rounded px-2 py-1 text-xs font-mono-num text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <span class="block text-[10px] text-emerald-400 font-semibold mb-0.5">Y°</span>
+              <input id="rot-y" type="number" step="5" class="w-full bg-[#0f1117] border border-slate-700 rounded px-2 py-1 text-xs font-mono-num text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <span class="block text-[10px] text-sky-400 font-semibold mb-0.5">Z°</span>
+              <input id="rot-z" type="number" step="5" class="w-full bg-[#0f1117] border border-slate-700 rounded px-2 py-1 text-xs font-mono-num text-white focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Transform: Scale -->
+        <div class="space-y-1.5 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Skala</span>
+            <button id="btn-reset-scale" class="text-[10px] text-sky-400 hover:underline">Reset</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <div>
+              <span class="block text-[10px] text-rose-400 font-semibold mb-0.5">X</span>
+              <input id="scl-x" type="number" step="0.1" min="0.05" class="w-full bg-[#0f1117] border border-slate-700 rounded px-2 py-1 text-xs font-mono-num text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <span class="block text-[10px] text-emerald-400 font-semibold mb-0.5">Y</span>
+              <input id="scl-y" type="number" step="0.1" min="0.05" class="w-full bg-[#0f1117] border border-slate-700 rounded px-2 py-1 text-xs font-mono-num text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <span class="block text-[10px] text-sky-400 font-semibold mb-0.5">Z</span>
+              <input id="scl-z" type="number" step="0.1" min="0.05" class="w-full bg-[#0f1117] border border-slate-700 rounded px-2 py-1 text-xs font-mono-num text-white focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Material Properties -->
+        <div class="space-y-2.5 pt-2 border-t border-slate-800">
+          <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Material & Warna</span>
+
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-300">Warna Utama</span>
+            <div class="flex items-center gap-2">
+              <span id="mat-color-hex" class="text-[11px] font-mono-num text-slate-400">#38bdf8</span>
+              <input id="mat-color" type="color" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0 p-0" />
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-300">Metalness</span>
+              <span id="val-metalness" class="font-mono-num text-slate-400">0.20</span>
+            </div>
+            <input id="mat-metalness" type="range" min="0" max="1" step="0.05" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-300">Roughness</span>
+              <span id="val-roughness" class="font-mono-num text-slate-400">0.45</span>
+            </div>
+            <input id="mat-roughness" type="range" min="0" max="1" step="0.05" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-300">Opasitas</span>
+              <span id="val-opacity" class="font-mono-num text-slate-400">1.00</span>
+            </div>
+            <input id="mat-opacity" type="range" min="0.1" max="1" step="0.05" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-xs text-slate-300">Mode Wireframe</span>
+            <input id="mat-wireframe" type="checkbox" class="w-4 h-4 rounded bg-slate-800 border-slate-700 accent-sky-500 cursor-pointer" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Lighting Footer -->
+      <div class="p-3 border-t border-slate-800 bg-[#13161f] space-y-2">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pencahayaan Scene</div>
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <span class="text-slate-300">Intensitas Cahaya</span>
+            <span id="val-light" class="font-mono-num text-slate-400">1.2</span>
+          </div>
+          <input id="scene-light-intensity" type="range" min="0.2" max="2.5" step="0.1" value="1.2" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    // --- State ---
+    let scene, camera, renderer, gridHelper, dirLight, ambientLight;
+    let sceneObjects = []; // { id, name, type, mesh }
+    let selectedId = null;
+    let selectionBox = null;
+    let globalWireframe = false;
+    let idCounter = 1;
+
+    const canvas = document.getElementById('viewport-canvas');
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    // --- Custom Smooth Orbit + Pan + Zoom Controller ---
+    const orbit = {
+      target: new THREE.Vector3(0, 0.8, 0),
+      radius: 8.5,
+      theta: Math.PI / 4,
+      phi: Math.PI / 3.2,
+      isDragging: false,
+      isPanning: false,
+      prevX: 0,
+      prevY: 0,
+      dragDistance: 0
+    };
+
+    function updateCameraFromOrbit() {
+      const sinPhi = Math.sin(orbit.phi);
+      camera.position.x = orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta);
+      camera.position.y = orbit.target.y + orbit.radius * Math.cos(orbit.phi);
+      camera.position.z = orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta);
+      camera.lookAt(orbit.target);
+    }
+
+    // --- Toast Helper ---
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2400);
+    }
+
+    // --- Init Three.js ---
+    function initScene() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#0f1117');
+
+      const rect = canvas.parentElement.getBoundingClientRect();
+      camera = new THREE.PerspectiveCamera(45, rect.width / rect.height, 0.1, 200);
+      updateCameraFromOrbit();
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(rect.width, rect.height, false);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+      scene.add(ambientLight);
+
+      dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+      dirLight.position.set(6, 10, 7);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      scene.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+      rimLight.position.set(-6, 4, -5);
+      scene.add(rimLight);
+
+      gridHelper = new THREE.GridHelper(20, 20, 0x334155, 0x1e293b);
+      scene.add(gridHelper);
+
+      selectionBox = new THREE.BoxHelper(new THREE.Object3D(), 0x38bdf8);
+      selectionBox.visible = false;
+      scene.add(selectionBox);
+
+      // Starter 3D Composition
+      addPrimitive('cylinder', { name: 'Alas_Tatakan', pos: [0, 0.15, 0], scale: [2.2, 0.3, 2.2], color: '#334155', metalness: 0.4, roughness: 0.5 });
+      addPrimitive('torus', { name: 'Cincin_Utama', pos: [0, 1.3, 0], rot: [20, 35, 0], scale: [1, 1, 1], color: '#38bdf8', metalness: 0.65, roughness: 0.25 });
+      addPrimitive('sphere', { name: 'Inti_Kristal', pos: [0, 1.3, 0], scale: [0.55, 0.55, 0.55], color: '#f472b6', metalness: 0.2, roughness: 0.15 });
+      addPrimitive('box', { name: 'Aksen_Kubus', pos: [1.8, 0.5, -1.1], rot: [0, 25, 0], scale: [0.8, 0.8, 0.8], color: '#818cf8', metalness: 0.3, roughness: 0.4 });
+
+      selectObject(sceneObjects[1].id);
+      handleResize();
+      animate();
+    }
+
+    function createGeometry(type) {
+      switch (type) {
+        case 'box': return new THREE.BoxGeometry(1, 1, 1);
+        case 'sphere': return new THREE.SphereGeometry(0.65, 32, 24);
+        case 'cylinder': return new THREE.CylinderGeometry(0.6, 0.6, 1.2, 32);
+        case 'cone': return new THREE.ConeGeometry(0.65, 1.3, 32);
+        case 'torus': return new THREE.TorusGeometry(0.75, 0.22, 20, 48);
+        case 'plane': return new THREE.PlaneGeometry(2, 2);
+        default: return new THREE.BoxGeometry(1, 1, 1);
+      }
+    }
+
+    function getLabelForType(type) {
+      const map = { box: 'Kubus', sphere: 'Bola', cylinder: 'Silinder', cone: 'Kerucut', torus: 'Torus', plane: 'Bidang' };
+      return map[type] || 'Objek';
+    }
+
+    function addPrimitive(type, opts = {}) {
+      const geom = createGeometry(type);
+      const mat = new THREE.MeshStandardMaterial({
+        color: opts.color || '#38bdf8',
+        metalness: opts.metalness !== undefined ? opts.metalness : 0.2,
+        roughness: opts.roughness !== undefined ? opts.roughness : 0.45,
+        transparent: (opts.opacity !== undefined && opts.opacity < 1),
+        opacity: opts.opacity !== undefined ? opts.opacity : 1,
+        wireframe: Boolean(opts.wireframe || globalWireframe),
+        side: type === 'plane' ? THREE.DoubleSide : THREE.FrontSide
+      });
+
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+
+      const pos = opts.pos || [0, type === 'plane' ? 0.02 : 0.6, 0];
+      mesh.position.set(pos[0], pos[1], pos[2]);
+
+      if (opts.rot) {
+        mesh.rotation.set(
+          THREE.MathUtils.degToRad(opts.rot[0]),
+          THREE.MathUtils.degToRad(opts.rot[1]),
+          THREE.MathUtils.degToRad(opts.rot[2])
+        );
+      } else if (type === 'plane') {
+        mesh.rotation.x = -Math.PI / 2;
+      }
+
+      if (opts.scale) {
+        mesh.scale.set(opts.scale[0], opts.scale[1], opts.scale[2]);
+      }
+
+      const id = 'obj_' + (idCounter++);
+      const name = opts.name || `${getLabelForType(type)}_${idCounter - 1}`;
+      mesh.userData.sceneId = id;
+
+      scene.add(mesh);
+      const item = { id, name, type, mesh };
+      sceneObjects.push(item);
+
+      renderOutliner();
+      return item;
+    }
+
+    function selectObject(id) {
+      selectedId = id;
+      const item = sceneObjects.find(o => o.id === id);
+      if (item) {
+        selectionBox.setFromObject(item.mesh);
+        selectionBox.visible = true;
+        document.getElementById('inspector-empty').classList.add('hidden');
+        document.getElementById('inspector-content').classList.remove('hidden');
+        syncInspector(item);
+      } else {
+        selectionBox.visible = false;
+        document.getElementById('inspector-empty').classList.remove('hidden');
+        document.getElementById('inspector-content').classList.add('hidden');
+      }
+      renderOutliner();
+    }
+
+    function syncInspector(item) {
+      if (!item) return;
+      const m = item.mesh;
+      document.getElementById('insp-name').value = item.name;
+      document.getElementById('pos-x').value = m.position.x.toFixed(2);
+      document.getElementById('pos-y').value = m.position.y.toFixed(2);
+      document.getElementById('pos-z').value = m.position.z.toFixed(2);
+
+      document.getElementById('rot-x').value = Math.round(THREE.MathUtils.radToDeg(m.rotation.x));
+      document.getElementById('rot-y').value = Math.round(THREE.MathUtils.radToDeg(m.rotation.y));
+      document.getElementById('rot-z').value = Math.round(THREE.MathUtils.radToDeg(m.rotation.z));
+
+      document.getElementById('scl-x').value = m.scale.x.toFixed(2);
+      document.getElementById('scl-y').value = m.scale.y.toFixed(2);
+      document.getElementById('scl-z').value = m.scale.z.toFixed(2);
+
+      const hex = '#' + m.material.color.getHexString();
+      document.getElementById('mat-color').value = hex;
+      document.getElementById('mat-color-hex').textContent = hex;
+      document.getElementById('mat-metalness').value = m.material.metalness;
+      document.getElementById('val-metalness').textContent = m.material.metalness.toFixed(2);
+      document.getElementById('mat-roughness').value = m.material.roughness;
+      document.getElementById('val-roughness').textContent = m.material.roughness.toFixed(2);
+      document.getElementById('mat-opacity').value = m.material.opacity;
+      document.getElementById('val-opacity').textContent = m.material.opacity.toFixed(2);
+      document.getElementById('mat-wireframe').checked = m.material.wireframe;
+    }
+
+    function renderOutliner() {
+      const list = document.getElementById('outliner-list');
+      document.getElementById('object-count').textContent = sceneObjects.length;
+      if (sceneObjects.length === 0) {
+        list.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">Scene kosong. Tambahkan objek 3D di atas.</div>';
+        return;
+      }
+      list.innerHTML = sceneObjects.map(obj => {
+        const isSel = obj.id === selectedId;
+        const hex = '#' + obj.mesh.material.color.getHexString();
+        return `
+          <button data-select-id="${obj.id}" class="outliner-item w-full flex items-center justify-between px-2.5 py-2 rounded-md text-xs transition text-left ${isSel ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40' : 'text-slate-300 hover:bg-slate-800/80 border border-transparent'}">
+            <span class="flex items-center gap-2 truncate">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${hex}"></span>
+              <span class="truncate font-medium">${obj.name}</span>
+            </span>
+            <span class="text-[10px] text-slate-500 uppercase ml-2 shrink-0">${getLabelForType(obj.type)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // --- Event Listeners ---
+    document.getElementById('outliner-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-select-id]');
+      if (btn) selectObject(btn.dataset.selectId);
+    });
+
+    document.querySelectorAll('.add-prim-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = addPrimitive(btn.dataset.add);
+        selectObject(item.id);
+        showToast(`${item.name} ditambahkan`);
+      });
+    });
+
+    // Inspector live updates
+    function getSelected() {
+      return sceneObjects.find(o => o.id === selectedId);
+    }
+
+    document.getElementById('insp-name').addEventListener('input', (e) => {
+      const item = getSelected();
+      if (!item) return;
+      item.name = e.target.value || 'Objek';
+      renderOutliner();
+    });
+
+    ['x', 'y', 'z'].forEach(axis => {
+      document.getElementById(`pos-${axis}`).addEventListener('input', (e) => {
+        const item = getSelected();
+        if (!item) return;
+        item.mesh.position[axis] = parseFloat(e.target.value) || 0;
+        selectionBox.setFromObject(item.mesh);
+      });
+      document.getElementById(`rot-${axis}`).addEventListener('input', (e) => {
+        const item = getSelected();
+        if (!item) return;
+        item.mesh.rotation[axis] = THREE.MathUtils.degToRad(parseFloat(e.target.value) || 0);
+        selectionBox.setFromObject(item.mesh);
+      });
+      document.getElementById(`scl-${axis}`).addEventListener('input', (e) => {
+        const item = getSelected();
+        if (!item) return;
+        const val = Math.max(0.05, parseFloat(e.target.value) || 0.1);
+        item.mesh.scale[axis] = val;
+        selectionBox.setFromObject(item.mesh);
+      });
+    });
+
+    document.getElementById('btn-reset-pos').addEventListener('click', () => {
+      const item = getSelected();
+      if (!item) return;
+      item.mesh.position.set(0, 0.6, 0);
+      selectionBox.setFromObject(item.mesh);
+      syncInspector(item);
+    });
+    document.getElementById('btn-reset-rot').addEventListener('click', () => {
+      const item = getSelected();
+      if (!item) return;
+      item.mesh.rotation.set(0, 0, 0);
+      selectionBox.setFromObject(item.mesh);
+      syncInspector(item);
+    });
+    document.getElementById('btn-reset-scale').addEventListener('click', () => {
+      const item = getSelected();
+      if (!item) return;
+      item.mesh.scale.set(1, 1, 1);
+      selectionBox.setFromObject(item.mesh);
+      syncInspector(item);
+    });
+
+    document.getElementById('mat-color').addEventListener('input', (e) => {
+      const item = getSelected();
+      if (!item) return;
+      item.mesh.material.color.set(e.target.value);
+      document.getElementById('mat-color-hex').textContent = e.target.value;
+      renderOutliner();
+    });
+
+    document.getElementById('mat-metalness').addEventListener('input', (e) => {
+      const item = getSelected();
+      if (!item) return;
+      const v = parseFloat(e.target.value);
+      item.mesh.material.metalness = v;
+      document.getElementById('val-metalness').textContent = v.toFixed(2);
+    });
+
+    document.getElementById('mat-roughness').addEventListener('input', (e) => {
+      const item = getSelected();
+      if (!item) return;
+      const v = parseFloat(e.target.value);
+      item.mesh.material.roughness = v;
+      document.getElementById('val-roughness').textContent = v.toFixed(2);
+    });
+
+    document.getElementById('mat-opacity').addEventListener('input', (e) => {
+      const item = getSelected();
+      if (!item) return;
+      const v = parseFloat(e.target.value);
+      item.mesh.material.opacity = v;
+      item.mesh.material.transparent = v < 1;
+      item.mesh.material.needsUpdate = true;
+      document.getElementById('val-opacity').textContent = v.toFixed(2);
+    });
+
+    document.getElementById('mat-wireframe').addEventListener('change', (e) => {
+      const item = getSelected();
+      if (!item) return;
+      item.mesh.material.wireframe = e.target.checked;
+    });
+
+    document.getElementById('btn-duplicate').addEventListener('click', () => {
+      const item = getSelected();
+      if (!item) return;
+      const m = item.mesh;
+      const dup = addPrimitive(item.type, {
+        name: item.name + '_Salinan',
+        pos: [m.position.x + 0.6, m.position.y, m.position.z + 0.6],
+        rot: [THREE.MathUtils.radToDeg(m.rotation.x), THREE.MathUtils.radToDeg(m.rotation.y), THREE.MathUtils.radToDeg(m.rotation.z)],
+        scale: [m.scale.x, m.scale.y, m.scale.z],
+        color: '#' + m.material.color.getHexString(),
+        metalness: m.material.metalness,
+        roughness: m.material.roughness,
+        opacity: m.material.opacity,
+        wireframe: m.material.wireframe
+      });
+      selectObject(dup.id);
+      showToast('Objek diduplikasi');
+    });
+
+    document.getElementById('btn-delete').addEventListener('click', () => {
+      const idx = sceneObjects.findIndex(o => o.id === selectedId);
+      if (idx === -1) return;
+      const [removed] = sceneObjects.splice(idx, 1);
+      scene.remove(removed.mesh);
+      removed.mesh.geometry.dispose();
+      removed.mesh.material.dispose();
+      selectObject(sceneObjects.length ? sceneObjects[Math.max(0, idx - 1)].id : null);
+      showToast(`${removed.name} dihapus`);
+    });
+
+    // Scene Controls
+    document.getElementById('scene-light-intensity').addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value);
+      dirLight.intensity = v;
+      document.getElementById('val-light').textContent = v.toFixed(1);
+    });
+
+    document.getElementById('select-bg-theme').addEventListener('change', (e) => {
+      scene.background = new THREE.Color(e.target.value);
+    });
+
+    document.getElementById('btn-toggle-grid').addEventListener('click', (e) => {
+      gridHelper.visible = !gridHelper.visible;
+      e.currentTarget.classList.toggle('text-sky-400', gridHelper.visible);
+      e.currentTarget.classList.toggle('text-slate-400', !gridHelper.visible);
+    });
+
+    document.getElementById('btn-toggle-wireframe-all').addEventListener('click', (e) => {
+      globalWireframe = !globalWireframe;
+      sceneObjects.forEach(o => { o.mesh.material.wireframe = globalWireframe; });
+      const sel = getSelected();
+      if (sel) syncInspector(sel);
+      e.currentTarget.classList.toggle('text-sky-400', globalWireframe);
+      e.currentTarget.classList.toggle('text-slate-300', !globalWireframe);
+    });
+
+    // Camera Presets
+    document.querySelectorAll('.cam-preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.cam;
+        orbit.target.set(0, 0.8, 0);
+        if (mode === 'persp') { orbit.theta = Math.PI / 4; orbit.phi = Math.PI / 3.2; orbit.radius = 8.5; }
+        if (mode === 'top') { orbit.theta = 0; orbit.phi = 0.05; orbit.radius = 9; }
+        if (mode === 'front') { orbit.theta = 0; orbit.phi = Math.PI / 2; orbit.radius = 8; }
+        if (mode === 'side') { orbit.theta = Math.PI / 2; orbit.phi = Math.PI / 2; orbit.radius = 8; }
+        updateCameraFromOrbit();
+      });
+    });
+
+    // Mobile Sidebar Toggles
+    document.getElementById('btn-toggle-outliner').addEventListener('click', () => {
+      document.getElementById('panel-outliner').classList.toggle('hidden');
+      document.getElementById('panel-inspector').classList.add('hidden');
+    });
+    document.getElementById('btn-toggle-inspector').addEventListener('click', () => {
+      document.getElementById('panel-inspector').classList.toggle('hidden');
+      document.getElementById('panel-outliner').classList.add('hidden');
+    });
+
+    // --- Export OBJ ---
+    document.getElementById('btn-export-obj').addEventListener('click', () => {
+      if (sceneObjects.length === 0) {
+        showToast('Tidak ada objek untuk diekspor');
+        return;
+      }
+      let output = '# Forma3D Studio OBJ Export\n';
+      let vertexOffset = 1;
+      const v = new THREE.Vector3();
+
+      sceneObjects.forEach(obj => {
+        const mesh = obj.mesh;
+        mesh.updateMatrixWorld();
+        const geom = mesh.geometry;
+        const posAttr = geom.attributes.position;
+        const indexAttr = geom.index;
+
+        output += `o ${obj.name.replace(/\s+/g, '_')}\n`;
+        for (let i = 0; i < posAttr.count; i++) {
+          v.fromBufferAttribute(posAttr, i).applyMatrix4(mesh.matrixWorld);
+          output += `v ${v.x.toFixed(4)} ${v.y.toFixed(4)} ${v.z.toFixed(4)}\n`;
+        }
+        if (indexAttr) {
+          for (let i = 0; i < indexAttr.count; i += 3) {
+            const a = indexAttr.getX(i) + vertexOffset;
+            const b = indexAttr.getX(i + 1) + vertexOffset;
+            const c = indexAttr.getX(i + 2) + vertexOffset;
+            output += `f ${a} ${b} ${c}\n`;
+          }
+        } else {
+          for (let i = 0; i < posAttr.count; i += 3) {
+            output += `f ${i + vertexOffset} ${i + 1 + vertexOffset} ${i + 2 + vertexOffset}\n`;
+          }
+        }
+        vertexOffset += posAttr.count;
+      });
+
+      const blob = new Blob([output], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'forma3d_model.obj';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Model berhasil diekspor ke forma3d_model.obj');
+    });
+
+    // --- Render PNG ---
+    document.getElementById('btn-screenshot').addEventListener('click', () => {
+      const wasVisible = selectionBox.visible;
+      selectionBox.visible = false;
+      renderer.render(scene, camera);
+      const dataUrl = renderer.domElement.toDataURL('image/png');
+      selectionBox.visible = wasVisible;
+
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = 'forma3d_render.png';
+      a.click();
+      showToast('Render PNG berhasil diunduh');
+    });
+
+    // --- Save / Load JSON Project ---
+    document.getElementById('btn-save-json').addEventListener('click', () => {
+      const data = sceneObjects.map(o => ({
+        name: o.name,
+        type: o.type,
+        pos: [o.mesh.position.x, o.mesh.position.y, o.mesh.position.z],
+        rot: [
+          THREE.MathUtils.radToDeg(o.mesh.rotation.x),
+          THREE.MathUtils.radToDeg(o.mesh.rotation.y),
+          THREE.MathUtils.radToDeg(o.mesh.rotation.z)
+        ],
+        scale: [o.mesh.scale.x, o.mesh.scale.y, o.mesh.scale.z],
+        color: '#' + o.mesh.material.color.getHexString(),
+        metalness: o.mesh.material.metalness,
+        roughness: o.mesh.material.roughness,
+        opacity: o.mesh.material.opacity,
+        wireframe: o.mesh.material.wireframe
+      }));
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'forma3d_project.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Proyek JSON disimpan');
+    });
+
+    document.getElementById('input-load-json').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const items = JSON.parse(ev.target.result);
+          if (!Array.isArray(items)) throw new Error('Invalid');
+          sceneObjects.forEach(o => {
+            scene.remove(o.mesh);
+            o.mesh.geometry.dispose();
+            o.mesh.material.dispose();
+          });
+          sceneObjects = [];
+          items.forEach(cfg => addPrimitive(cfg.type, cfg));
+          selectObject(sceneObjects.length ? sceneObjects[0].id : null);
+          showToast('Proyek JSON berhasil dimuat');
+        } catch {
+          showToast('File JSON tidak valid');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // --- Pointer & Wheel Controls on Canvas ---
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    canvas.addEventListener('pointerdown', (e) => {
+      orbit.isDragging = true;
+      orbit.isPanning = (e.button === 2 || e.shiftKey);
+      orbit.prevX = e.clientX;
+      orbit.prevY = e.clientY;
+      orbit.dragDistance = 0;
+      canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!orbit.isDragging) return;
+      const dx = e.clientX - orbit.prevX;
+      const dy = e.clientY - orbit.prevY;
+      orbit.dragDistance += Math.hypot(dx, dy);
+      orbit.prevX = e.clientX;
+      orbit.prevY = e.clientY;
+
+      if (orbit.isPanning) {
+        const panSpeed = orbit.radius * 0.0015;
+        const right = new THREE.Vector3();
+        const up = new THREE.Vector3();
+        camera.matrix.extractBasis(right, up, new THREE.Vector3());
+        orbit.target.addScaledVector(right, -dx * panSpeed);
+        orbit.target.addScaledVector(up, dy * panSpeed);
+      } else {
+        orbit.theta -= dx * 0.008;
+        orbit.phi = Math.max(0.05, Math.min(Math.PI - 0.05, orbit.phi - dy * 0.008));
+      }
+      updateCameraFromOrbit();
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (orbit.isDragging && orbit.dragDistance < 5 && e.button === 0) {
+        const rect = canvas.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(sceneObjects.map(o => o.mesh));
+        if (hits.length > 0) {
+          selectObject(hits[0].object.userData.sceneId);
+        } else {
+          selectObject(null);
+        }
+      }
+      orbit.isDragging = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch {}
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      orbit.radius = Math.max(2, Math.min(35, orbit.radius + e.deltaY * 0.008));
+      updateCameraFromOrbit();
+    }, { passive: false });
+
+    // --- Resize & Loop ---
+    function handleResize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      camera.aspect = rect.width / rect.height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(rect.width, rect.height, false);
+    }
+
+    window.addEventListener('resize', handleResize);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (selectionBox.visible && selectedId) {
+        const item = getSelected();
+        if (item) selectionBox.setFromObject(item.mesh);
+      }
+      renderer.render(scene, camera);
+    }
+
+    window.onload = initScene;
+  </script>
+</body>
+</html>
